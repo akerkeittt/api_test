@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <title>GREEN-API Test Page</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 25px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            margin: 8px 0 15px 0;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        input:focus,
+        textarea:focus {
+            border-color: #4a90e2;
+        }
+
+        textarea {
+            height: 180px;
+            resize: none;
+            background: #f9f9f9;
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .row>div {
+            flex: 1;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #4a90e2;
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            background: #357abd;
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #output {
+            background: #f9f9f9;
+            font-family: monospace;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>GREEN-API Demo</h2>
+
+        <div class="row">
+            <div>
+                <label>ID Instance</label>
+                <input id="idInstance" type="text" placeholder="Введите idInstance">
+            </div>
+            <div>
+                <label>API Token Instance</label>
+                <input id="apiTokenInstance" type="text" placeholder="Введите ApiTokenInstance">
+            </div>
+        </div>
+
+        <label>Номер получателя (без +, например 77001234567)</label>
+        <input id="phone" type="text">
+
+        <label>Текст сообщения</label>
+        <input id="message" type="text" placeholder="Привет!">
+
+        <label>URL файла (для sendFileByUrl)</label>
+        <input id="fileUrl" type="text" placeholder="https://example.com/file.jpg">
+
+        <button onclick="getSettings()">getSettings</button>
+        <button onclick="getState()">getStateInstance</button>
+        <button onclick="sendMessage()">sendMessage</button>
+        <button onclick="sendFile()">sendFileByUrl</button>
+        <button onclick="clearOutput()" style="background:#e74c3c;">Очистить вывод</button>
+
+        <h3>Ответ API</h3>
+        <textarea id="output" readonly></textarea>
+    </div>
+
+    <script>
+        function apiUrl(method) {
+            const id = document.getElementById("idInstance").value.trim();
+            const token = document.getElementById("apiTokenInstance").value.trim();
+            if (!id || !token) {
+                alert("Введите idInstance и ApiTokenInstance");
+                throw new Error("idInstance или token пустые");
+            }
+            return `https://api.green-api.com/waInstance${id}/${method}/${token}`;
+        }
+
+        async function request(method, body = null) {
+            try {
+                const url = apiUrl(method);
+                const options = body
+                    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+                    : { method: "GET" };
+                const res = await fetch(url, options);
+                const data = await res.json();
+                document.getElementById("output").value = JSON.stringify(data, null, 2);
+            } catch (err) {
+                document.getElementById("output").value = "Ошибка: " + err;
+            }
+        }
+
+        function getSettings() { request("getSettings"); }
+        function getState() { request("getStateInstance"); }
+
+        function sendMessage() {
+            const phone = document.getElementById("phone").value.trim();
+            const message = document.getElementById("message").value;
+            if (!phone || !message) { alert("Введите номер и сообщение"); return; }
+            request("sendMessage", { chatId: phone + "@c.us", message });
+        }
+
+        function sendFile() {
+            const phone = document.getElementById("phone").value.trim();
+            const fileUrl = document.getElementById("fileUrl").value.trim();
+            if (!phone || !fileUrl) { alert("Введите номер и URL файла"); return; }
+            request("sendFileByUrl", {
+                chatId: phone + "@c.us",
+                urlFile: fileUrl,
+                fileName: fileUrl.split("/").pop()
+            });
+        }
+
+        function clearOutput() { document.getElementById("output").value = ""; }
+    </script>
+</body>
+
+</html>
